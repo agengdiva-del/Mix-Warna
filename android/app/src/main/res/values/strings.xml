@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Mix Warna Indonesia</string>
+    <string name="title_activity_main">Mix Warna Indonesia</string>
+    <string name="package_name">id.mixwarna.app</string>
+    <string name="custom_url_scheme">id.mixwarna.app</string>
+</resources>
