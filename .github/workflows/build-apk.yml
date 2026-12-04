@@ -1,18 +1,13 @@
-name: Build Android APK
+name: Build Mix Warna Indonesia APK
 
 on:
   push:
     branches:
       - main
-      - master
-  pull_request:
-    branches:
-      - main
-      - master
   workflow_dispatch:
 
 jobs:
-  build-apk:
+  build-android:
     name: Build Mix Warna Indonesia APK
     runs-on: ubuntu-latest
 
@@ -33,6 +28,8 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools build-tools;34.0.0 platforms;android-34
 
       - name: Setup Gradle cache
         uses: gradle/actions/setup-gradle@v4
