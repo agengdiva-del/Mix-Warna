@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import { ArrowRight } from 'lucide-react';
 import { COLOR_DATABASE } from '../data/colorDatabase';
 import { CatalogColor } from '../types/color';
@@ -48,44 +49,50 @@ export const HarmoniousPaletteView: React.FC<HarmoniousPaletteViewProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
         <div className="flex items-center gap-3">
           <div
-            className="h-11 w-14 shrink-0 rounded-lg border border-slate-200"
+            className="swatch-gloss h-11 w-14 shrink-0 rounded-lg border border-slate-200"
             style={{ backgroundColor: activeHex }}
           />
           <div>
             <p className="text-[11px] font-medium text-slate-500">Warna Referensi Palet</p>
             <h2 className="text-sm font-bold text-slate-900">
-              {activeLabel} · <span className="font-mono font-medium text-slate-500">{activeHex}</span>
+              {activeLabel} ·{' '}
+              <span className="font-mono font-medium text-slate-500">{activeHex}</span>
             </h2>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5">
-            <button
-              type="button"
-              onClick={() => setUseCatalogBase(true)}
-              className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
-                useCatalogBase
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Dari Warna Aktif
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setCustomHex(baseColor.hex);
-                setUseCatalogBase(false);
-              }}
-              className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
-                !useCatalogBase
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Warna Custom
-            </button>
+            {(
+              [
+                { val: true, label: 'Dari Warna Aktif' },
+                { val: false, label: 'Warna Custom' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.label}
+                type="button"
+                onClick={() => {
+                  if (!opt.val) setCustomHex(baseColor.hex);
+                  setUseCatalogBase(opt.val);
+                }}
+                className={`relative rounded-md px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  useCatalogBase === opt.val
+                    ? 'text-slate-900'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {useCatalogBase === opt.val && (
+                  <motion.span
+                    layoutId="harmony-mode-pill"
+                    transition={{ type: 'spring', stiffness: 480, damping: 35 }}
+                    className="absolute inset-0 rounded-md bg-white shadow-xs"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="relative z-10">{opt.label}</span>
+              </button>
+            ))}
           </div>
 
           {!useCatalogBase && (
@@ -112,19 +119,24 @@ export const HarmoniousPaletteView: React.FC<HarmoniousPaletteViewProps> = ({
         </div>
 
         <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-          {similarColors.map((match) => {
+          {similarColors.map((match, idx) => {
             const comp =
               match.color.composition ??
               solveCompositionFromHex(match.color.hex).composition;
             return (
-              <button
+              <motion.button
                 key={match.color.code}
                 type="button"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.18, delay: idx * 0.04 }}
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.97 }}
                 onClick={() => onSelectColor(match.color)}
                 className="overflow-hidden rounded-lg border border-slate-200 text-left transition-colors hover:border-emerald-700"
               >
                 <div
-                  className="flex h-12 items-end justify-between px-2.5 py-1.5"
+                  className="swatch-gloss flex h-12 items-end justify-between px-2.5 py-1.5"
                   style={{
                     backgroundColor: match.color.hex,
                     color: getContrastTextColor(match.color.hex),
@@ -148,7 +160,7 @@ export const HarmoniousPaletteView: React.FC<HarmoniousPaletteViewProps> = ({
                     R{comp.red} Y{comp.yellow} B{comp.blue} K{comp.black} W{comp.white}
                   </div>
                 </div>
-              </button>
+              </motion.button>
             );
           })}
         </div>
@@ -156,9 +168,12 @@ export const HarmoniousPaletteView: React.FC<HarmoniousPaletteViewProps> = ({
 
       {/* Compact 2x2 Harmonious Combinations */}
       <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
-        {harmonies.map((group) => (
-          <div
+        {harmonies.map((group, gIdx) => (
+          <motion.div
             key={group.id}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2, delay: gIdx * 0.05 }}
             className="rounded-xl border border-slate-200 bg-white p-3.5"
           >
             <div className="flex items-baseline justify-between gap-2">
@@ -172,14 +187,16 @@ export const HarmoniousPaletteView: React.FC<HarmoniousPaletteViewProps> = ({
                   (c) => c.code === sw.nearestCode
                 );
                 return (
-                  <button
+                  <motion.button
                     key={`${group.id}-${idx}`}
                     type="button"
+                    whileHover={{ y: -2 }}
+                    whileTap={{ scale: 0.95 }}
                     onClick={() => catalogMatch && onSelectColor(catalogMatch)}
                     className="group overflow-hidden rounded-lg border border-slate-200 text-left transition-colors hover:border-emerald-700"
                   >
                     <div
-                      className="h-12 w-full"
+                      className="swatch-gloss h-12 w-full"
                       style={{ backgroundColor: sw.hex }}
                     />
                     <div className="p-1.5">
@@ -190,14 +207,14 @@ export const HarmoniousPaletteView: React.FC<HarmoniousPaletteViewProps> = ({
                         <span className="truncate text-[10px] text-slate-500">
                           {sw.nearestCode}
                         </span>
-                        <ArrowRight className="h-2.5 w-2.5 shrink-0 text-emerald-800 opacity-70 group-hover:opacity-100" />
+                        <ArrowRight className="h-2.5 w-2.5 shrink-0 text-emerald-800 opacity-70 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100" />
                       </div>
                     </div>
-                  </button>
+                  </motion.button>
                 );
               })}
             </div>
-          </div>
+          </motion.div>
         ))}
       </div>
     </div>

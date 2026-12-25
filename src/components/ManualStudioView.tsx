@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, RotateCcw } from 'lucide-react';
+import { motion } from 'motion/react';
+import { ArrowRight, Check, Copy, Minus, Plus, RotateCcw } from 'lucide-react';
 import { COLOR_DATABASE } from '../data/colorDatabase';
 import { CatalogColor, IndustrySectorId, PigmentComposition, PigmentKey } from '../types/color';
 import {
   findClosestCatalogColors,
+  getContrastTextColor,
   hexToRgb,
   mixPigmentsToHex,
   normalizeComposition,
@@ -45,6 +47,34 @@ const DEFAULT_MANUAL_COMP: PigmentComposition = {
   white: 10,
 };
 
+const QUICK_MIX_PRESETS: Array<{ label: string; hex: string; comp: PigmentComposition }> = [
+  {
+    label: 'Terakota',
+    hex: '#9A4B2B',
+    comp: { red: 35, yellow: 50, blue: 5, black: 5, white: 5 },
+  },
+  {
+    label: 'Merah Logo',
+    hex: '#C8102E',
+    comp: { red: 78, yellow: 12, blue: 0, black: 10, white: 0 },
+  },
+  {
+    label: 'Hijau Daun',
+    hex: '#197D42',
+    comp: { red: 0, yellow: 52, blue: 38, black: 6, white: 4 },
+  },
+  {
+    label: 'Biru Laut',
+    hex: '#005EB8',
+    comp: { red: 2, yellow: 4, blue: 74, black: 4, white: 16 },
+  },
+  {
+    label: 'Krem Pastel',
+    hex: '#DFCFA9',
+    comp: { red: 6, yellow: 14, blue: 0, black: 2, white: 78 },
+  },
+];
+
 export const ManualStudioView: React.FC<ManualStudioViewProps> = ({
   composition,
   onCompositionChange,
@@ -60,9 +90,11 @@ export const ManualStudioView: React.FC<ManualStudioViewProps> = ({
 }) => {
   const [rawParts, setRawParts] = useState<PigmentComposition>(composition);
   const [autoKeep100, setAutoKeep100] = useState<boolean>(true);
+  const [hexCopied, setHexCopied] = useState(false);
 
   const normalizedComp = useMemo(() => normalizeComposition(composition), [composition]);
   const mixedHex = useMemo(() => mixPigmentsToHex(normalizedComp), [normalizedComp]);
+  const mixedText = getContrastTextColor(mixedHex);
   const rgb = hexToRgb(mixedHex);
   const cmyk = rgbToCmyk(rgb.r, rgb.g, rgb.b);
 
@@ -113,9 +145,19 @@ export const ManualStudioView: React.FC<ManualStudioViewProps> = ({
     onCompositionChange(draft);
   };
 
-  const handleReset = () => {
-    setRawParts(DEFAULT_MANUAL_COMP);
-    onCompositionChange(DEFAULT_MANUAL_COMP);
+  const applyPreset = (comp: PigmentComposition) => {
+    setRawParts(comp);
+    onCompositionChange(comp);
+  };
+
+  const handleCopyHex = async () => {
+    try {
+      await navigator.clipboard.writeText(mixedHex);
+      setHexCopied(true);
+      setTimeout(() => setHexCopied(false), 1400);
+    } catch {
+      setHexCopied(false);
+    }
   };
 
   return (
@@ -131,44 +173,73 @@ export const ManualStudioView: React.FC<ManualStudioViewProps> = ({
               Simulasi pencampuran Kubelka-Munk
             </p>
           </div>
-          <button
+          <motion.button
             type="button"
-            onClick={handleReset}
+            whileTap={{ scale: 0.92, rotate: -18 }}
+            onClick={() => applyPreset(DEFAULT_MANUAL_COMP)}
             className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
           >
             <RotateCcw className="h-3 w-3" />
             Reset
-          </button>
+          </motion.button>
+        </div>
+
+        {/* One-tap inspiration presets */}
+        <div className="mt-2.5 flex flex-wrap items-center gap-1">
+          <span className="mr-0.5 text-[10px] font-medium text-slate-400">Coba cepat:</span>
+          {QUICK_MIX_PRESETS.map((preset) => (
+            <motion.button
+              key={preset.label}
+              type="button"
+              whileTap={{ scale: 0.93 }}
+              whileHover={{ y: -1 }}
+              onClick={() => applyPreset(preset.comp)}
+              className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-700 hover:border-emerald-700 hover:bg-white"
+            >
+              <span
+                className="h-2.5 w-2.5 rounded-full border border-slate-300"
+                style={{ backgroundColor: preset.hex }}
+              />
+              {preset.label}
+            </motion.button>
+          ))}
         </div>
 
         <div className="mt-3 flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-1.5 text-[11px]">
           <span className="font-medium text-slate-600">Mode Slider</span>
           <div className="flex rounded border border-slate-200 bg-white p-0.5">
-            <button
-              type="button"
-              onClick={() => setAutoKeep100(true)}
-              className={`rounded px-2 py-0.5 text-[11px] font-medium transition-colors whitespace-nowrap ${
-                autoKeep100 ? 'bg-emerald-800 text-white' : 'text-slate-600'
-              }`}
-            >
-              Kunci 100%
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setRawParts(normalizedComp);
-                setAutoKeep100(false);
-              }}
-              className={`rounded px-2 py-0.5 text-[11px] font-medium transition-colors whitespace-nowrap ${
-                !autoKeep100 ? 'bg-emerald-800 text-white' : 'text-slate-600'
-              }`}
-            >
-              Rasio Bebas
-            </button>
+            {(
+              [
+                { val: true, label: 'Kunci 100%' },
+                { val: false, label: 'Rasio Bebas' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.label}
+                type="button"
+                onClick={() => {
+                  if (!opt.val) setRawParts(normalizedComp);
+                  setAutoKeep100(opt.val);
+                }}
+                className={`relative rounded px-2 py-0.5 text-[11px] font-medium transition-colors whitespace-nowrap ${
+                  autoKeep100 === opt.val ? 'text-white' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {autoKeep100 === opt.val && (
+                  <motion.span
+                    layoutId="slider-mode-pill"
+                    transition={{ type: 'spring', stiffness: 500, damping: 36 }}
+                    className="absolute inset-0 rounded bg-emerald-800"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="relative z-10">{opt.label}</span>
+              </button>
+            ))}
           </div>
         </div>
 
-        <div className="mt-3.5 space-y-3.5">
+        <div className="mt-3.5 space-y-3">
           {PIGMENT_DEFINITIONS.map((pigment) => {
             const sliderVal = autoKeep100
               ? normalizedComp[pigment.key]
@@ -179,19 +250,28 @@ export const ManualStudioView: React.FC<ManualStudioViewProps> = ({
 
             return (
               <div key={pigment.key} className="space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
                     <span
                       className="h-3.5 w-3.5 shrink-0 rounded-full border border-slate-300"
                       style={{ backgroundColor: pigment.swatchHex }}
                     />
-                    <span className="text-xs font-semibold text-slate-900">
+                    <span className="truncate text-xs font-semibold text-slate-900">
                       {pigment.nameEn}{' '}
                       <span className="font-normal text-slate-500">({pigment.nameId})</span>
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1 shrink-0">
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.85 }}
+                      onClick={() => handleSliderChange(pigment.key, sliderVal - 1)}
+                      aria-label={`Kurangi ${pigment.nameEn} 1%`}
+                      className="flex h-6 w-6 items-center justify-center rounded border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                    >
+                      <Minus className="h-3 w-3" />
+                    </motion.button>
                     <input
                       type="number"
                       min={0}
@@ -201,9 +281,18 @@ export const ManualStudioView: React.FC<ManualStudioViewProps> = ({
                       onChange={(e) =>
                         handleSliderChange(pigment.key, parseInt(e.target.value || '0', 10))
                       }
-                      className="w-14 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-right font-mono text-xs font-semibold text-slate-900 tabular-nums focus:border-emerald-700 focus:bg-white focus:outline-none"
+                      className="w-12 rounded border border-slate-200 bg-slate-50 px-1 py-0.5 text-center font-mono text-xs font-semibold text-slate-900 tabular-nums focus:border-emerald-700 focus:bg-white focus:outline-none"
                     />
-                    <span className="font-mono text-[11px] text-slate-500">%</span>
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.85 }}
+                      onClick={() => handleSliderChange(pigment.key, sliderVal + 1)}
+                      aria-label={`Tambah ${pigment.nameEn} 1%`}
+                      className="flex h-6 w-6 items-center justify-center rounded border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                    >
+                      <Plus className="h-3 w-3" />
+                    </motion.button>
+                    <span className="w-3 font-mono text-[11px] text-slate-400">%</span>
                   </div>
                 </div>
 
@@ -234,20 +323,38 @@ export const ManualStudioView: React.FC<ManualStudioViewProps> = ({
         </div>
       </div>
 
-      {/* Right: Compact Mixed Swatch Bar + Batch Calculator */}
+      {/* Right: Animated Mixed Swatch Bar + Batch Calculator */}
       <div className="space-y-3.5 lg:col-span-7">
         <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
           <div className="grid grid-cols-1 sm:grid-cols-2">
             <div className="flex items-center gap-3 border-b border-slate-200 p-3 sm:border-b-0 sm:border-r">
-              <div
-                className="h-16 w-16 shrink-0 rounded-lg border border-slate-200"
-                style={{ backgroundColor: mixedHex }}
-                aria-label="Warna hasil campuran manual"
-              />
-              <div className="min-w-0">
-                <span className="text-[11px] font-medium text-slate-500">
-                  Hasil Campuran
-                </span>
+              <button
+                type="button"
+                onClick={handleCopyHex}
+                title="Klik untuk salin kode HEX"
+                className="swatch-gloss flex h-16 w-16 shrink-0 items-center justify-center rounded-lg border border-slate-200"
+                style={{ backgroundColor: mixedHex, color: mixedText }}
+                aria-label="Warna hasil campuran manual. Klik untuk salin HEX"
+              >
+                {hexCopied ? (
+                  <Check className="h-4 w-4" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5 opacity-0 transition-opacity hover:opacity-100" />
+                )}
+              </button>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-medium text-slate-500">
+                    Hasil Campuran
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleCopyHex}
+                    className="text-[10px] font-semibold text-emerald-800 hover:underline"
+                  >
+                    {hexCopied ? 'Tersalin!' : 'Salin'}
+                  </button>
+                </div>
                 <div className="font-mono text-base font-bold text-slate-900">
                   {mixedHex}
                 </div>
@@ -260,7 +367,7 @@ export const ManualStudioView: React.FC<ManualStudioViewProps> = ({
             {bestMatch && (
               <div className="flex items-center gap-3 p-3">
                 <div
-                  className="h-16 w-16 shrink-0 rounded-lg border border-slate-200"
+                  className="swatch-gloss h-16 w-16 shrink-0 rounded-lg border border-slate-200"
                   style={{ backgroundColor: bestMatch.color.hex }}
                   aria-label={`Standar terdekat ${bestMatch.color.code}`}
                 />
@@ -269,9 +376,15 @@ export const ManualStudioView: React.FC<ManualStudioViewProps> = ({
                     <span className="text-[11px] font-medium text-slate-500">
                       Standar Terdekat
                     </span>
-                    <span className="font-mono text-[11px] font-semibold text-emerald-800 tabular-nums">
+                    <motion.span
+                      key={bestMatch.deltaE}
+                      initial={{ scale: 1.08 }}
+                      animate={{ scale: 1 }}
+                      transition={{ duration: 0.16 }}
+                      className="font-mono text-[11px] font-semibold text-emerald-800 tabular-nums"
+                    >
                       ΔE {bestMatch.deltaE}
-                    </span>
+                    </motion.span>
                   </div>
                   <div className="truncate text-sm font-bold text-slate-900">
                     {bestMatch.color.code}
@@ -297,9 +410,11 @@ export const ManualStudioView: React.FC<ManualStudioViewProps> = ({
           <div className="flex flex-wrap items-center gap-1.5 border-t border-slate-100 bg-slate-50/70 px-3 py-2">
             <span className="text-[11px] font-medium text-slate-500">Alternatif:</span>
             {closestMatches.slice(1).map((m) => (
-              <button
+              <motion.button
                 key={m.color.code}
                 type="button"
+                whileHover={{ y: -1 }}
+                whileTap={{ scale: 0.94 }}
                 onClick={() => onInspectCatalogColor(m.color)}
                 className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-700 hover:border-emerald-700"
               >
@@ -311,7 +426,7 @@ export const ManualStudioView: React.FC<ManualStudioViewProps> = ({
                 <span className="font-mono text-[10px] text-slate-400 tabular-nums">
                   {m.deltaE}
                 </span>
-              </button>
+              </motion.button>
             ))}
           </div>
         </div>

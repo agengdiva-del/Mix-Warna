@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import { Camera, Crosshair, ImagePlus, RefreshCw, Sliders } from 'lucide-react';
 import { COLOR_DATABASE } from '../data/colorDatabase';
 import { CatalogColor, IndustrySectorId, PigmentComposition } from '../types/color';
@@ -33,6 +34,8 @@ interface ColorScannerViewProps {
     hex: string
   ) => void;
 }
+
+const SAMPLE_SWATCHES = ['#9A4B2B', '#C8102E', '#FFC72C', '#009A44', '#005EB8', '#293133'];
 
 export const ColorScannerView: React.FC<ColorScannerViewProps> = ({
   industryId,
@@ -205,35 +208,39 @@ export const ColorScannerView: React.FC<ColorScannerViewProps> = ({
       <div className="rounded-xl border border-slate-200 bg-white p-4 lg:col-span-5">
         <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5">
-            <button
-              type="button"
-              onClick={() => {
-                setMode('upload');
-                stopCamera();
-                setFrozenFrame(false);
-              }}
-              className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
-                mode === 'upload'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Upload Foto
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMode('camera');
-                startCamera();
-              }}
-              className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
-                mode === 'camera'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              Kamera Live
-            </button>
+            {(
+              [
+                { id: 'upload', label: 'Upload Foto' },
+                { id: 'camera', label: 'Kamera Live' },
+              ] as const
+            ).map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => {
+                  setMode(m.id);
+                  if (m.id === 'upload') {
+                    stopCamera();
+                    setFrozenFrame(false);
+                  } else {
+                    startCamera();
+                  }
+                }}
+                className={`relative rounded-md px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
+                  mode === m.id ? 'text-slate-900' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {mode === m.id && (
+                  <motion.span
+                    layoutId="scanner-mode-pill"
+                    transition={{ type: 'spring', stiffness: 480, damping: 35 }}
+                    className="absolute inset-0 rounded-md bg-white shadow-xs"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="relative z-10">{m.label}</span>
+              </button>
+            ))}
           </div>
 
           <div className="flex items-center gap-1 text-[11px]">
@@ -266,7 +273,9 @@ export const ColorScannerView: React.FC<ColorScannerViewProps> = ({
               />
               {cameraActive && (
                 <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                  <div className="h-16 w-16 rounded-lg border-2 border-white/90 shadow-sm" />
+                  <div className="relative flex h-20 w-20 items-center justify-center overflow-hidden rounded-lg border-2 border-white/90 shadow-sm">
+                    <div className="animate-scan-beam h-0.5 w-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]" />
+                  </div>
                   <span className="mt-2 rounded bg-slate-950/75 px-2 py-0.5 text-[11px] text-white">
                     Arahkan kotak ke target warna
                   </span>
@@ -299,27 +308,29 @@ export const ColorScannerView: React.FC<ColorScannerViewProps> = ({
             }`}
           >
             {!hasImage ? (
-              <div
+              <motion.div
+                whileHover={{ borderColor: '#047857' }}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => {
                   e.preventDefault();
                   const f = e.dataTransfer.files?.[0];
                   if (f && f.type.startsWith('image/')) loadFileToCanvas(f);
                 }}
-                className="flex h-56 flex-col items-center justify-center border-2 border-dashed border-slate-300 bg-slate-50 p-4 text-center"
+                className="flex h-56 flex-col items-center justify-center border-2 border-dashed border-slate-300 bg-slate-50 p-4 text-center transition-colors"
               >
                 <ImagePlus className="h-7 w-7 text-slate-400" />
                 <p className="mt-2 text-xs font-medium text-slate-800">
                   Unggah atau seret foto sampel warna (JPG/PNG)
                 </p>
-                <button
+                <motion.button
                   type="button"
+                  whileTap={{ scale: 0.96 }}
                   onClick={() => fileInputRef.current?.click()}
                   className="mt-3 rounded-md bg-emerald-800 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-900"
                 >
                   Pilih Foto Sampel
-                </button>
-              </div>
+                </motion.button>
+              </motion.div>
             ) : (
               <div className="relative flex items-center justify-center bg-slate-900">
                 <canvas
@@ -328,12 +339,14 @@ export const ColorScannerView: React.FC<ColorScannerViewProps> = ({
                   className="max-h-60 w-full cursor-crosshair object-contain"
                 />
                 {markerPos && (
-                  <div
+                  <motion.div
+                    initial={false}
+                    animate={{ left: `${markerPos.xPct}%`, top: `${markerPos.yPct}%` }}
+                    transition={{ type: 'spring', stiffness: 450, damping: 32 }}
                     className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
-                    style={{ left: `${markerPos.xPct}%`, top: `${markerPos.yPct}%` }}
                   >
                     <Crosshair className="h-5 w-5 text-white drop-shadow" />
-                  </div>
+                  </motion.div>
                 )}
               </div>
             )}
@@ -356,14 +369,15 @@ export const ColorScannerView: React.FC<ColorScannerViewProps> = ({
 
           <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
             {mode === 'camera' && !frozenFrame && cameraActive ? (
-              <button
+              <motion.button
                 type="button"
+                whileTap={{ scale: 0.97 }}
                 onClick={handleCaptureFromCamera}
                 className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-800 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-900"
               >
                 <Camera className="h-3.5 w-3.5" />
                 Ambil &amp; Analisis Titik Tengah
-              </button>
+              </motion.button>
             ) : mode === 'camera' && frozenFrame ? (
               <button
                 type="button"
@@ -379,7 +393,7 @@ export const ColorScannerView: React.FC<ColorScannerViewProps> = ({
             ) : (
               <div className="flex w-full items-center justify-between gap-2">
                 <span className="text-[11px] text-slate-500">
-                  {hasImage ? 'Klik pada foto untuk sampling.' : 'Atau pilih warna manual:'}
+                  {hasImage ? 'Klik pada foto untuk sampling.' : 'Atau uji warna sampel cepat:'}
                 </span>
                 {hasImage && (
                   <button
@@ -394,10 +408,23 @@ export const ColorScannerView: React.FC<ColorScannerViewProps> = ({
             )}
           </div>
 
-          <div className="mt-2.5 flex items-center justify-between border-t border-slate-100 pt-2.5">
-            <span className="text-[11px] font-medium text-slate-600">
-              Pemilih warna langsung:
-            </span>
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
+            <div className="flex items-center gap-1.5">
+              {SAMPLE_SWATCHES.map((hex) => (
+                <motion.button
+                  key={hex}
+                  type="button"
+                  whileHover={{ scale: 1.18 }}
+                  whileTap={{ scale: 0.9 }}
+                  onClick={() => setPickedHex(hex)}
+                  aria-label={`Uji warna ${hex}`}
+                  className={`h-5 w-5 rounded-full border transition-shadow ${
+                    pickedHex === hex ? 'border-slate-900 ring-2 ring-emerald-700/30' : 'border-slate-300'
+                  }`}
+                  style={{ backgroundColor: hex }}
+                />
+              ))}
+            </div>
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 font-mono text-[11px] font-medium text-slate-800">
               <input
                 type="color"
@@ -417,7 +444,7 @@ export const ColorScannerView: React.FC<ColorScannerViewProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2">
             <div className="flex items-center gap-3 border-b border-slate-200 p-3 sm:border-b-0 sm:border-r">
               <div
-                className="h-14 w-14 shrink-0 rounded-lg border border-slate-200"
+                className="swatch-gloss h-14 w-14 shrink-0 rounded-lg border border-slate-200"
                 style={{ backgroundColor: pickedHex }}
               />
               <div>
@@ -433,9 +460,9 @@ export const ColorScannerView: React.FC<ColorScannerViewProps> = ({
 
             {closest && (
               <div className="flex items-center justify-between gap-2 p-3">
-                <div className="flex items-center gap-3 min-w-0">
+                <div className="flex min-w-0 items-center gap-3">
                   <div
-                    className="h-14 w-14 shrink-0 rounded-lg border border-slate-200"
+                    className="swatch-gloss h-14 w-14 shrink-0 rounded-lg border border-slate-200"
                     style={{ backgroundColor: closest.color.hex }}
                   />
                   <div className="min-w-0">
@@ -464,9 +491,11 @@ export const ColorScannerView: React.FC<ColorScannerViewProps> = ({
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-[11px] text-slate-500">Kandidat:</span>
               {analysis.matches.slice(1).map((m) => (
-                <button
+                <motion.button
                   key={m.color.code}
                   type="button"
+                  whileHover={{ y: -1 }}
+                  whileTap={{ scale: 0.94 }}
                   onClick={() => onInspectCatalogColor(m.color)}
                   className="inline-flex items-center gap-1 rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px] text-slate-700 hover:border-emerald-700"
                 >
@@ -475,7 +504,7 @@ export const ColorScannerView: React.FC<ColorScannerViewProps> = ({
                     style={{ backgroundColor: m.color.hex }}
                   />
                   {m.color.code}
-                </button>
+                </motion.button>
               ))}
             </div>
 

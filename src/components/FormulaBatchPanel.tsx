@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Bookmark, Check, Copy, Printer } from 'lucide-react';
 import { INDUSTRY_PROFILES } from '../data/colorDatabase';
 import { IndustrySectorId, PigmentComposition } from '../types/color';
@@ -73,39 +74,58 @@ export const FormulaBatchPanel: React.FC<FormulaBatchPanelProps> = ({
           </p>
         </div>
         <div className="flex items-center gap-1.5">
-          <button
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.95 }}
             onClick={handleCopyRecipe}
             className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
           >
-            {copied ? (
-              <>
-                <Check className="h-3 w-3 text-emerald-700" />
-                Tersalin
-              </>
-            ) : (
-              <>
-                <Copy className="h-3 w-3 text-slate-500" />
-                Salin
-              </>
-            )}
-          </button>
-          <button
+            <AnimatePresence mode="wait" initial={false}>
+              {copied ? (
+                <motion.span
+                  key="copied"
+                  initial={{ scale: 0.8, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.8, opacity: 0 }}
+                  transition={{ duration: 0.14 }}
+                  className="inline-flex items-center gap-1 text-emerald-700"
+                >
+                  <Check className="h-3 w-3" />
+                  Tersalin
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="copy"
+                  initial={{ scale: 0.8, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={{ scale: 0.8, opacity: 0 }}
+                  transition={{ duration: 0.14 }}
+                  className="inline-flex items-center gap-1"
+                >
+                  <Copy className="h-3 w-3 text-slate-500" />
+                  Salin
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </motion.button>
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.95 }}
             onClick={onPrintClick}
             className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-medium text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0"
           >
             <Printer className="h-3 w-3 text-slate-500" />
             Label
-          </button>
-          <button
+          </motion.button>
+          <motion.button
             type="button"
+            whileTap={{ scale: 0.95 }}
             onClick={onSaveClick}
             className="inline-flex items-center gap-1 rounded-md bg-emerald-800 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-900 whitespace-nowrap shrink-0"
           >
             <Bookmark className="h-3 w-3" />
             Simpan
-          </button>
+          </motion.button>
         </div>
       </div>
 
@@ -130,7 +150,7 @@ export const FormulaBatchPanel: React.FC<FormulaBatchPanelProps> = ({
                 onBatchUnitChange(nextProf.defaultUnit);
               }
             }}
-            className="mt-1 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-900 focus:border-emerald-700 focus:bg-white focus:outline-none"
+            className="mt-1 w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-900 transition-colors focus:border-emerald-700 focus:bg-white focus:outline-none"
           >
             {INDUSTRY_PROFILES.map((prof) => (
               <option key={prof.id} value={prof.id}>
@@ -158,27 +178,29 @@ export const FormulaBatchPanel: React.FC<FormulaBatchPanelProps> = ({
                 const v = parseFloat(e.target.value);
                 if (!Number.isNaN(v) && v > 0) onBatchAmountChange(v);
               }}
-              className="w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-xs text-slate-900 tabular-nums focus:border-emerald-700 focus:bg-white focus:outline-none"
+              className="w-full rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-xs text-slate-900 tabular-nums transition-colors focus:border-emerald-700 focus:bg-white focus:outline-none"
             />
-            <div className="flex shrink-0 rounded-md border border-slate-200 bg-slate-100 p-0.5">
-              <button
-                type="button"
-                onClick={() => onBatchUnitChange('gram')}
-                className={`rounded px-2 py-1 text-[11px] font-medium whitespace-nowrap ${
-                  batchUnit === 'gram' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-                }`}
-              >
-                g
-              </button>
-              <button
-                type="button"
-                onClick={() => onBatchUnitChange('ml')}
-                className={`rounded px-2 py-1 text-[11px] font-medium whitespace-nowrap ${
-                  batchUnit === 'ml' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600'
-                }`}
-              >
-                ml
-              </button>
+            <div className="relative flex shrink-0 rounded-md border border-slate-200 bg-slate-100 p-0.5">
+              {(['gram', 'ml'] as const).map((unit) => (
+                <button
+                  key={unit}
+                  type="button"
+                  onClick={() => onBatchUnitChange(unit)}
+                  className={`relative rounded px-2 py-1 text-[11px] font-medium transition-colors whitespace-nowrap ${
+                    batchUnit === unit ? 'text-slate-900' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {batchUnit === unit && (
+                    <motion.span
+                      layoutId="batch-unit-pill"
+                      transition={{ type: 'spring', stiffness: 500, damping: 36 }}
+                      className="absolute inset-0 rounded bg-white shadow-xs"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="relative z-10">{unit === 'gram' ? 'g' : 'ml'}</span>
+                </button>
+              ))}
             </div>
           </div>
         </div>
@@ -189,9 +211,10 @@ export const FormulaBatchPanel: React.FC<FormulaBatchPanelProps> = ({
         {industry.presets.map((preset) => {
           const active = batchAmount === preset.amount && batchUnit === preset.unit;
           return (
-            <button
+            <motion.button
               key={preset.label}
               type="button"
+              whileTap={{ scale: 0.94 }}
               onClick={() => {
                 onBatchAmountChange(preset.amount);
                 onBatchUnitChange(preset.unit);
@@ -203,18 +226,40 @@ export const FormulaBatchPanel: React.FC<FormulaBatchPanelProps> = ({
               }`}
             >
               {preset.label}
-            </button>
+            </motion.button>
           );
         })}
       </div>
 
+      {/* Animated Visual Pigment Ratio Strip */}
+      <div
+        className="mt-3 flex h-2.5 w-full overflow-hidden rounded-full border border-slate-200 bg-slate-100"
+        aria-label="Visualisasi proporsi 5 warna induk"
+      >
+        {batch.rows.map((row) =>
+          row.percentage > 0 ? (
+            <motion.div
+              key={row.key}
+              initial={false}
+              animate={{ flexGrow: row.percentage }}
+              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+              title={`${row.nameEn} (${row.nameId}): ${row.percentage}%`}
+              style={{
+                flexBasis: 0,
+                backgroundColor: row.key === 'white' ? '#E2E8F0' : row.swatchHex,
+              }}
+            />
+          ) : null
+        )}
+      </div>
+
       {/* Compact Formulation Table */}
-      <div className="mt-3 overflow-x-auto">
+      <div className="mt-2.5 overflow-x-auto">
         <table className="w-full border-collapse text-left text-xs">
           <thead>
             <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500">
               <th className="py-1.5 pr-2">Warna Induk</th>
-              <th className="w-24 py-1.5 px-2 hidden sm:table-cell">Proporsi</th>
+              <th className="hidden w-24 py-1.5 px-2 sm:table-cell">Proporsi</th>
               <th className="py-1.5 px-2 text-right">%</th>
               <th className="py-1.5 px-2 text-right">Berat (g)</th>
               <th className="py-1.5 px-2 text-right">Vol (ml)</th>
@@ -223,7 +268,7 @@ export const FormulaBatchPanel: React.FC<FormulaBatchPanelProps> = ({
           </thead>
           <tbody className="divide-y divide-slate-100">
             {batch.rows.map((row) => (
-              <tr key={row.key} className="hover:bg-slate-50/70">
+              <tr key={row.key} className="transition-colors hover:bg-slate-50/80">
                 <td className="py-2 pr-2">
                   <div className="flex items-center gap-2">
                     <span
@@ -236,12 +281,14 @@ export const FormulaBatchPanel: React.FC<FormulaBatchPanelProps> = ({
                     </span>
                   </div>
                 </td>
-                <td className="py-2 px-2 hidden sm:table-cell">
+                <td className="hidden py-2 px-2 sm:table-cell">
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      className="h-full rounded-full"
+                    <motion.div
+                      initial={false}
+                      animate={{ scaleX: row.percentage / 100 }}
+                      transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+                      className="h-full w-full origin-left rounded-full"
                       style={{
-                        width: `${row.percentage}%`,
                         backgroundColor:
                           row.key === 'white' ? '#CBD5E1' : row.swatchHex,
                       }}

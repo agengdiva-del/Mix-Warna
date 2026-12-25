@@ -1,0 +1,26 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Red (PR-112) -->
+    <path
+        android:fillColor="#D1192E"
+        android:pathData="M43,35m-9,0a9,9 0,1 1,18 0a9,9 0,1 1,-18 0" />
+    <!-- Yellow (PY-74) -->
+    <path
+        android:fillColor="#F4C414"
+        android:pathData="M65,35m-9,0a9,9 0,1 1,18 0a9,9 0,1 1,-18 0" />
+    <!-- Blue (PB-15:3) -->
+    <path
+        android:fillColor="#0D5BB5"
+        android:pathData="M43,57m-9,0a9,9 0,1 1,18 0a9,9 0,1 1,-18 0" />
+    <!-- White (PW-6) -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M65,57m-9,0a9,9 0,1 1,18 0a9,9 0,1 1,-18 0" />
+    <!-- Black Accent Bar (PBk-7) -->
+    <path
+        android:fillColor="#047857"
+        android:pathData="M36,72h36a3,3 0,0 1,0 6h-36a3,3 0,0 1,0 -6z" />
+</vector>

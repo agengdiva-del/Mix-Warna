@@ -1,5 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { Menu, Sliders } from 'lucide-react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import {
+  Bookmark,
+  Camera,
+  CheckCircle2,
+  Database,
+  Menu,
+  Search,
+  Sliders,
+} from 'lucide-react';
 import { ColorScannerView } from './components/ColorScannerView';
 import { DatabaseView } from './components/DatabaseView';
 import { HarmoniousPaletteView } from './components/HarmoniousPaletteView';
@@ -33,6 +42,18 @@ const TAB_TITLES: Record<AppTab, string> = {
   saved: 'Formula Saya',
   harmony: 'Palet Warna Serupa & Harmonis',
 };
+
+const MOBILE_NAV: Array<{
+  id: AppTab;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}> = [
+  { id: 'search', label: 'Cari', icon: Search },
+  { id: 'manual', label: 'Racik', icon: Sliders },
+  { id: 'scanner', label: 'Scan', icon: Camera },
+  { id: 'database', label: 'Katalog', icon: Database },
+  { id: 'saved', label: 'Simpan', icon: Bookmark },
+];
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<AppTab>('search');
@@ -218,189 +239,256 @@ export default function App() {
     INDUSTRY_PROFILES.find((i) => i.id === industryId) ?? INDUSTRY_PROFILES[0];
 
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900 lg:h-screen lg:overflow-hidden">
-      <Sidebar
-        activeTab={activeTab}
-        onSelectTab={setActiveTab}
-        savedCount={savedFormulas.length}
-        mobileOpen={mobileMenuOpen}
-        onCloseMobile={() => setMobileMenuOpen(false)}
-      />
+    <MotionConfig reducedMotion="user">
+      <div className="flex min-h-screen bg-slate-50 text-slate-900 lg:h-screen lg:overflow-hidden">
+        <Sidebar
+          activeTab={activeTab}
+          onSelectTab={setActiveTab}
+          savedCount={savedFormulas.length}
+          mobileOpen={mobileMenuOpen}
+          onCloseMobile={() => setMobileMenuOpen(false)}
+        />
 
-      <div className="flex min-w-0 flex-1 flex-col lg:overflow-hidden">
-        {/* Compact Top Header */}
-        <header className="no-print sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between gap-6 border-b border-slate-200 bg-white px-4 sm:px-5">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900 lg:hidden"
-              aria-label="Buka navigasi"
-            >
-              <Menu className="h-4 w-4" />
-            </button>
-            <div className="flex items-center gap-2 text-xs min-w-0">
-              <span className="hidden text-slate-400 sm:inline whitespace-nowrap">
-                Mix Warna Indonesia
-              </span>
-              <span className="hidden text-slate-300 sm:inline" aria-hidden="true">
-                /
-              </span>
-              <h1 className="truncate text-sm font-semibold text-slate-900">
-                {TAB_TITLES[activeTab]}
-              </h1>
+        <div className="flex min-w-0 flex-1 flex-col lg:overflow-hidden">
+          {/* Compact Top Header */}
+          <header className="no-print sticky top-0 z-30 flex h-12 shrink-0 items-center justify-between gap-6 border-b border-slate-200 bg-white px-4 sm:px-5">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                className="rounded-md p-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900 lg:hidden"
+                aria-label="Buka navigasi"
+              >
+                <Menu className="h-4 w-4" />
+              </button>
+              <div className="flex min-w-0 items-center gap-2 text-xs">
+                <span className="hidden whitespace-nowrap text-slate-400 sm:inline">
+                  Mix Warna Indonesia
+                </span>
+                <span className="hidden text-slate-300 sm:inline" aria-hidden="true">
+                  /
+                </span>
+                <AnimatePresence mode="wait">
+                  <motion.h1
+                    key={activeTab}
+                    initial={{ opacity: 0, y: 3 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -3 }}
+                    transition={{ duration: 0.14 }}
+                    className="truncate text-sm font-semibold text-slate-900"
+                  >
+                    {TAB_TITLES[activeTab]}
+                  </motion.h1>
+                </AnimatePresence>
+              </div>
             </div>
-          </div>
 
-          <div className="flex items-center gap-3 shrink-0">
-            <span className="hidden text-xs text-slate-500 md:inline whitespace-nowrap">
-              {activeIndustry.shortName}
-            </span>
-            <button
-              type="button"
-              onClick={() => setActiveTab('manual')}
-              className="inline-flex items-center gap-1.5 rounded-md bg-emerald-800 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-900 whitespace-nowrap shrink-0"
-            >
-              <Sliders className="h-3.5 w-3.5" />
-              Studio Racik
-            </button>
-          </div>
-        </header>
+            <div className="flex shrink-0 items-center gap-3">
+              <span className="hidden whitespace-nowrap text-xs text-slate-500 md:inline">
+                {activeIndustry.shortName}
+              </span>
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.95 }}
+                onClick={() => setActiveTab('manual')}
+                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-emerald-800 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-900"
+              >
+                <Sliders className="h-3.5 w-3.5" />
+                Studio Racik
+              </motion.button>
+            </div>
+          </header>
 
-        {/* Main Workspace Viewport */}
-        <main className="mx-auto w-full max-w-7xl flex-1 overflow-y-auto px-3 py-3 sm:px-5 sm:py-4">
-          {activeTab === 'search' && (
-            <SearchAndInspectView
-              selectedColor={selectedColor}
-              onSelectColor={handleSelectCatalogColor}
-              industryId={industryId}
-              onIndustryChange={setIndustryId}
-              batchAmount={batchAmount}
-              onBatchAmountChange={setBatchAmount}
-              batchUnit={batchUnit}
-              onBatchUnitChange={setBatchUnit}
-              onSendToManual={handleSendToManual}
-              onOpenSaveModal={handleOpenSaveModal}
-              onOpenPrintModal={(comp, title, refCode, hex) =>
-                handleOpenPrintModal(comp, title, refCode, hex)
-              }
-            />
-          )}
+          {/* Main Workspace Viewport with Smooth View Transitions */}
+          <main className="mx-auto w-full max-w-7xl flex-1 overflow-y-auto px-3 pb-16 pt-3 sm:px-5 sm:py-4 lg:pb-4">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={activeTab}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              >
+                {activeTab === 'search' && (
+                  <SearchAndInspectView
+                    selectedColor={selectedColor}
+                    onSelectColor={handleSelectCatalogColor}
+                    industryId={industryId}
+                    onIndustryChange={setIndustryId}
+                    batchAmount={batchAmount}
+                    onBatchAmountChange={setBatchAmount}
+                    batchUnit={batchUnit}
+                    onBatchUnitChange={setBatchUnit}
+                    onSendToManual={handleSendToManual}
+                    onOpenSaveModal={handleOpenSaveModal}
+                    onOpenPrintModal={(comp, title, refCode, hex) =>
+                      handleOpenPrintModal(comp, title, refCode, hex)
+                    }
+                  />
+                )}
 
-          {activeTab === 'manual' && (
-            <ManualStudioView
-              composition={manualComposition}
-              onCompositionChange={setManualComposition}
-              industryId={industryId}
-              onIndustryChange={setIndustryId}
-              batchAmount={batchAmount}
-              onBatchAmountChange={setBatchAmount}
-              batchUnit={batchUnit}
-              onBatchUnitChange={setBatchUnit}
-              onInspectCatalogColor={handleSelectCatalogColor}
-              onOpenSaveModal={handleOpenSaveModal}
-              onOpenPrintModal={(comp, title, refCode, hex) =>
-                handleOpenPrintModal(comp, title, refCode, hex)
-              }
-            />
-          )}
+                {activeTab === 'manual' && (
+                  <ManualStudioView
+                    composition={manualComposition}
+                    onCompositionChange={setManualComposition}
+                    industryId={industryId}
+                    onIndustryChange={setIndustryId}
+                    batchAmount={batchAmount}
+                    onBatchAmountChange={setBatchAmount}
+                    batchUnit={batchUnit}
+                    onBatchUnitChange={setBatchUnit}
+                    onInspectCatalogColor={handleSelectCatalogColor}
+                    onOpenSaveModal={handleOpenSaveModal}
+                    onOpenPrintModal={(comp, title, refCode, hex) =>
+                      handleOpenPrintModal(comp, title, refCode, hex)
+                    }
+                  />
+                )}
 
-          {activeTab === 'scanner' && (
-            <ColorScannerView
-              industryId={industryId}
-              onIndustryChange={setIndustryId}
-              batchAmount={batchAmount}
-              onBatchAmountChange={setBatchAmount}
-              batchUnit={batchUnit}
-              onBatchUnitChange={setBatchUnit}
-              onInspectCatalogColor={handleSelectCatalogColor}
-              onSendToManual={handleSendToManual}
-              onOpenSaveModal={handleOpenSaveModal}
-              onOpenPrintModal={(comp, title, refCode, hex) =>
-                handleOpenPrintModal(comp, title, refCode, hex)
-              }
-            />
-          )}
+                {activeTab === 'scanner' && (
+                  <ColorScannerView
+                    industryId={industryId}
+                    onIndustryChange={setIndustryId}
+                    batchAmount={batchAmount}
+                    onBatchAmountChange={setBatchAmount}
+                    batchUnit={batchUnit}
+                    onBatchUnitChange={setBatchUnit}
+                    onInspectCatalogColor={handleSelectCatalogColor}
+                    onSendToManual={handleSendToManual}
+                    onOpenSaveModal={handleOpenSaveModal}
+                    onOpenPrintModal={(comp, title, refCode, hex) =>
+                      handleOpenPrintModal(comp, title, refCode, hex)
+                    }
+                  />
+                )}
 
-          {activeTab === 'database' && (
-            <DatabaseView
-              selectedCode={selectedColor.code}
-              onSelectColor={handleSelectCatalogColor}
-            />
-          )}
+                {activeTab === 'database' && (
+                  <DatabaseView
+                    selectedCode={selectedColor.code}
+                    onSelectColor={handleSelectCatalogColor}
+                  />
+                )}
 
-          {activeTab === 'saved' && (
-            <SavedFormulasView
-              formulas={savedFormulas}
-              onToggleFavorite={handleToggleFavorite}
-              onDeleteFormula={handleDeleteFormula}
-              onLoadToStudio={handleLoadSavedToStudio}
-              onPrintFormula={(f) =>
-                handleOpenPrintModal(
-                  f.composition,
-                  f.name,
-                  f.referenceCode,
-                  f.hex,
-                  f.industry,
-                  f.batchAmount,
-                  f.batchUnit
-                )
-              }
-              onCreateNew={() => setActiveTab('manual')}
-              onImportFormulas={handleImportFormulas}
-            />
-          )}
+                {activeTab === 'saved' && (
+                  <SavedFormulasView
+                    formulas={savedFormulas}
+                    onToggleFavorite={handleToggleFavorite}
+                    onDeleteFormula={handleDeleteFormula}
+                    onLoadToStudio={handleLoadSavedToStudio}
+                    onPrintFormula={(f) =>
+                      handleOpenPrintModal(
+                        f.composition,
+                        f.name,
+                        f.referenceCode,
+                        f.hex,
+                        f.industry,
+                        f.batchAmount,
+                        f.batchUnit
+                      )
+                    }
+                    onCreateNew={() => setActiveTab('manual')}
+                    onImportFormulas={handleImportFormulas}
+                  />
+                )}
 
-          {activeTab === 'harmony' && (
-            <HarmoniousPaletteView
-              baseColor={selectedColor}
-              onSelectColor={handleSelectCatalogColor}
-            />
-          )}
-        </main>
-      </div>
+                {activeTab === 'harmony' && (
+                  <HarmoniousPaletteView
+                    baseColor={selectedColor}
+                    onSelectColor={handleSelectCatalogColor}
+                  />
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </main>
 
-      {/* Save Formula Modal */}
-      {saveModalData && (
-        <SaveFormulaModal
-          isOpen={saveModalData.open}
-          onClose={() => setSaveModalData(null)}
-          defaultName={saveModalData.defaultName}
-          referenceCode={saveModalData.referenceCode}
-          standard={saveModalData.standard}
-          hex={saveModalData.hex}
-          composition={saveModalData.composition}
-          industryId={industryId}
-          batchAmount={batchAmount}
-          batchUnit={batchUnit}
-          onConfirmSave={handleConfirmSaveFormula}
-        />
-      )}
-
-      {/* Print Production Label Modal */}
-      {printModalData && (
-        <PrintTicketModal
-          isOpen={printModalData.open}
-          onClose={() => setPrintModalData(null)}
-          title={printModalData.title}
-          referenceCode={printModalData.referenceCode}
-          hex={printModalData.hex}
-          composition={printModalData.composition}
-          industryId={printModalData.industry}
-          batchAmount={printModalData.batchAmount}
-          batchUnit={printModalData.batchUnit}
-        />
-      )}
-
-      {/* Subtle Toast */}
-      {toastMessage && (
-        <div
-          role="status"
-          className="no-print fixed bottom-5 right-5 z-50 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2.5 text-xs font-medium text-white shadow-lg"
-        >
-          {toastMessage}
+          {/* Compact Mobile Quick-Nav Bar (easy thumb access on Android APK) */}
+          <nav
+            aria-label="Navigasi Cepat"
+            className="no-print fixed bottom-0 left-0 right-0 z-30 flex h-13 items-center justify-around border-t border-slate-200 bg-white/95 px-1 backdrop-blur-xs lg:hidden"
+          >
+            {MOBILE_NAV.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveTab(item.id)}
+                  className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 py-1 text-[10px] font-medium transition-colors ${
+                    isActive ? 'text-emerald-800' : 'text-slate-500'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="mobile-nav-indicator"
+                      transition={{ type: 'spring', stiffness: 500, damping: 36 }}
+                      className="absolute top-0 h-0.5 w-8 rounded-full bg-emerald-800"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <Icon className="h-4 w-4" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
         </div>
-      )}
-    </div>
+
+        {/* Save Formula Modal */}
+        <AnimatePresence>
+          {saveModalData && (
+            <SaveFormulaModal
+              key="save-formula-modal"
+              isOpen={saveModalData.open}
+              onClose={() => setSaveModalData(null)}
+              defaultName={saveModalData.defaultName}
+              referenceCode={saveModalData.referenceCode}
+              standard={saveModalData.standard}
+              hex={saveModalData.hex}
+              composition={saveModalData.composition}
+              industryId={industryId}
+              batchAmount={batchAmount}
+              batchUnit={batchUnit}
+              onConfirmSave={handleConfirmSaveFormula}
+            />
+          )}
+        </AnimatePresence>
+
+        {/* Print Production Label Modal */}
+        <AnimatePresence>
+          {printModalData && (
+            <PrintTicketModal
+              key="print-ticket-modal"
+              isOpen={printModalData.open}
+              onClose={() => setPrintModalData(null)}
+              title={printModalData.title}
+              referenceCode={printModalData.referenceCode}
+              hex={printModalData.hex}
+              composition={printModalData.composition}
+              industryId={printModalData.industry}
+              batchAmount={printModalData.batchAmount}
+              batchUnit={printModalData.batchUnit}
+            />
+          )}
+        </AnimatePresence>
+
+        {/* Animated Toast */}
+        <AnimatePresence>
+          {toastMessage && (
+            <motion.div
+              role="status"
+              initial={{ opacity: 0, y: 16, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10, scale: 0.96 }}
+              transition={{ type: 'spring', stiffness: 450, damping: 32 }}
+              className="no-print fixed bottom-16 right-4 z-50 flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-medium text-white shadow-lg lg:bottom-5 lg:right-5"
+            >
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+              <span>{toastMessage}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </MotionConfig>
   );
 }

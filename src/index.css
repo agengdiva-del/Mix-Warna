@@ -19,37 +19,102 @@
 input[type="range"].pigment-slider {
   -webkit-appearance: none;
   appearance: none;
-  height: 6px;
+  height: 7px;
   border-radius: 9999px;
   outline: none;
   cursor: pointer;
+  transition: filter 0.15s ease;
+}
+
+input[type="range"].pigment-slider:hover {
+  filter: brightness(0.97);
 }
 
 input[type="range"].pigment-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   border-radius: 9999px;
   background: #ffffff;
-  border: 2px solid #0f172a;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+  border: 2.5px solid #0f172a;
+  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.24);
   cursor: pointer;
-  transition: transform 0.12s ease;
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.15s ease;
 }
 
 input[type="range"].pigment-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.12);
+  transform: scale(1.16);
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.3);
+}
+
+input[type="range"].pigment-slider::-webkit-slider-thumb:active {
+  transform: scale(1.22);
 }
 
 input[type="range"].pigment-slider::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   border-radius: 9999px;
   background: #ffffff;
-  border: 2px solid #0f172a;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+  border: 2.5px solid #0f172a;
+  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.24);
   cursor: pointer;
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Smooth animated paint sheen for swatch previews */
+.swatch-gloss {
+  position: relative;
+  overflow: hidden;
+  transition: background-color 280ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.swatch-gloss::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0) 20%,
+    rgba(255, 255, 255, 0.18) 48%,
+    rgba(255, 255, 255, 0) 76%
+  );
+  transform: translateX(-120%);
+  transition: transform 600ms cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+
+.swatch-gloss:hover::after {
+  transform: translateX(120%);
+}
+
+/* Camera viewfinder scan beam */
+@keyframes scanBeam {
+  0%,
+  100% {
+    transform: translateY(-28px);
+    opacity: 0.45;
+  }
+  50% {
+    transform: translateY(28px);
+    opacity: 0.95;
+  }
+}
+
+.animate-scan-beam {
+  animation: scanBeam 2.1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-scan-beam {
+    animation: none;
+  }
+  .swatch-gloss,
+  .swatch-gloss::after,
+  input[type="range"].pigment-slider::-webkit-slider-thumb {
+    transition: none;
+  }
 }
 
 @media print {
